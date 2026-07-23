@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Urja Meter Ops — Operations Control Center</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-base: #090d16;
+            --bg-surface: #101626;
+            --bg-card: rgba(19, 27, 48, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-glow: #0284c7;
+            --accent-glow-rgb: 2, 132, 199;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-danger: #ef4444;
+            --color-info: #06b6d4;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.15) 0px, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(6, 182, 212, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        header {
+            background: rgba(16, 22, 38, 0.75);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #0284c7, #10b981);
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px rgba(2, 132, 199, 0.4);
+        }
+
+        .logo-text h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        nav {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition-smooth);
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-btn.active {
+            box-shadow: inset 0 -2px 0 var(--accent-glow);
+            border-radius: 6px 6px 0 0;
+            background: rgba(2, 132, 199, 0.08);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            font-size: 0.8rem;
+        }
+
+        .status-pill {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-weight: 600;
+        }
+
+        .status-pill.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--color-danger);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: currentColor;
+            display: inline-block;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            transition: var(--transition-smooth);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(2, 132, 199, 0.3);
+            box-shadow: 0 8px 30px rgba(2, 132, 199, 0.15);
+        }
+
+        .stat-info h3 {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-icon {
+            opacity: 0.7;
+            padding: 0.75rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            color: var(--accent-glow);
+        }
+
+        /* Control Panel / Layouts */
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        .panel-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            margin-bottom: 1.5rem;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(9, 13, 22, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.6rem 0.8rem;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            transition: var(--transition-smooth);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.25);
+        }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+            padding-right: 2rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .btn-sync {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            width: auto;
+        }
+
+        .btn-sync:hover {
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        /* Results / Table */
+        .table-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background: rgba(16, 22, 38, 0.8);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.8px;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: var(--text-primary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.15rem 0.5rem;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .badge-installed { background: rgba(16, 185, 129, 0.15); color: var(--color-success); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge-decommissioned { background: rgba(239, 68, 68, 0.15); color: var(--color-danger); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .badge-default { background: rgba(245, 158, 11, 0.15); color: var(--color-warning); border: 1px solid rgba(245, 158, 11, 0.2); }
+
+        .meter-link {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            transition: var(--transition-smooth);
+        }
+
+        .meter-link:hover {
+            color: #7dd3fc;
+            text-decoration: underline;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border-color);
+            background: rgba(16, 22, 38, 0.4);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .pagination-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .pagination-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition-smooth);
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Tree View */
+        .tree-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            max-height: 800px;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .tree-node {
+            margin-left: 1.5rem;
+            position: relative;
+            list-style: none;
+        }
+
+        .tree-node::before {
+            content: '';
+            position: absolute;
+            left: -1rem;
+            top: 0.6rem;
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            width: 0.8rem;
+            height: 0.5rem;
+        }
+
+        .tree-node::after {
+            content: '';
+            position: absolute;
+            left: -1rem;
+            top: 0;
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+            height: 100%;
+        }
+
+        .tree-node:last-child::after {
+            height: 0.6rem;
+        }
+
+        .tree-root > .tree-node::before, .tree-root > .tree-node::after {
+            display: none;
+        }
+
+        .tree-root > .tree-node {
+            margin-left: 0;
+        }
+
+        .tree-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.5rem;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            transition: var(--transition-smooth);
+            width: fit-content;
+        }
+
+        .tree-label:hover {
+            background: rgba(255,255,255,0.04);
+            color: white;
+        }
+
+        .tree-label i {
+            color: var(--accent-glow);
+        }
+
+        .tree-children {
+            display: none;
+        }
+
+        .tree-node.expanded > .tree-children {
+            display: block;
+        }
+
+        .tree-node.expanded > .tree-label > i.chevron {
+            transform: rotate(90deg);
+        }
+
+        .chevron {
+            transition: var(--transition-smooth);
+            font-size: 0.8rem;
+        }
+
+        .tree-meter {
+            color: var(--text-secondary);
+        }
+        .tree-meter:hover {
+            color: #38bdf8;
+        }
+
+        /* Modal Details */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.05);
+            color: white;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .detail-sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .detail-sections, .panel-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-list {
+            list-style: none;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 0.85rem;
+        }
+
+        .info-item span:first-child {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .info-item span:last-child {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .chart-box {
+            background: rgba(9, 13, 22, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        /* Loading Spinner */
+        .spinner-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top: 3px solid var(--accent-glow);
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(16, 22, 38, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i data-lucide="zap" style="color: white; width: 1.3rem; height: 1.3rem;"></i>
+            </div>
+            <div class="logo-text">
+                <h1>Urja Meter Ops</h1>
+                <p>Operations Control Center</p>
+            </div>
+        </div>
+
+        <nav>
+            <button class="nav-btn active" onclick="switchTab('dashboard')">
+                <i data-lucide="layout-dashboard" style="width: 1rem; height: 1rem;"></i> Dashboard
+            </button>
+            <button class="nav-btn" onclick="switchTab('meters')">
+                <i data-lucide="database" style="width: 1rem; height: 1rem;"></i> Meter Catalog
+            </button>
+            <button class="nav-btn" onclick="switchTab('hierarchy')">
+                <i data-lucide="git-merge" style="width: 1rem; height: 1rem;"></i> Grid Hierarchy
+            </button>
+            <button class="nav-btn" onclick="switchTab('transformers')">
+                <i data-lucide="cable" style="width: 1rem; height: 1rem;"></i> Transformers
+            </button>
+        </nav>
+
+        <div class="header-status">
+            <button class="btn btn-sync" onclick="triggerManualSync()">
+                <i data-lucide="refresh-cw" style="width: 0.8rem; height: 0.8rem;"></i> Sync Catalog
+            </button>
+            <div id="connection-status" class="status-pill">
+                <span class="status-dot pulse"></span>
+                <span>Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- STATS BANNER -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-info">
+                    <h3>Total Meters</h3>
+                    <div id="stat-total-meters" class="stat-value">—</div>
+                </div>
+                <div class="stat-icon">
+                    <i data-lucide="gauge" style="width: 1.8rem; height: 1.8rem;"></i>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <h3>Active Meters</h3>
+                    <div id="stat-active-meters" class="stat-value">—</div>
+                </div>
+                <div class="stat-icon" style="color: var(--color-success)">
+                    <i data-lucide="activity" style="width: 1.8rem; height: 1.8rem;"></i>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <h3>Transformers (DTs)</h3>
+                    <div id="stat-total-dts" class="stat-value">—</div>
+                </div>
+                <div class="stat-icon">
+                    <i data-lucide="cable" style="width: 1.8rem; height: 1.8rem;"></i>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <h3>Last Sync Time</h3>
+                    <div id="stat-sync-time" style="font-size: 0.85rem; font-weight: 600; margin-top: 0.5rem;">Never</div>
+                </div>
+                <div class="stat-icon">
+                    <i data-lucide="clock" style="width: 1.8rem; height: 1.8rem;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. DASHBOARD OVERVIEW TAB -->
+        <div id="tab-dashboard" class="tab-content active">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 1.5rem;">
+                <div class="panel-card">
+                    <div class="panel-title"><i data-lucide="pie-chart"></i> Manufacturer Share</div>
+                    <canvas id="chart-makes" style="max-height: 300px;"></canvas>
+                </div>
+                <div class="panel-card">
+                    <div class="panel-title"><i data-lucide="bar-chart-3"></i> Grid Operational Status</div>
+                    <canvas id="chart-statuses" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. METERS CATALOG TAB -->
+        <div id="tab-meters" class="tab-content">
+            <div class="panel-grid">
+                <!-- Sidebar Controls -->
+                <div class="sidebar">
+                    <!-- Standard Filtering -->
+                    <div class="panel-card">
+                        <div class="panel-title"><i data-lucide="filter"></i> Filters</div>
+                        <div class="form-group">
+                            <label>Keyword Search</label>
+                            <input type="text" id="filter-q" class="form-input" placeholder="Meter ID or Serial..."/>
+                        </div>
+                        <div class="form-group">
+                            <label>Make</label>
+                            <select id="filter-make" class="form-input form-select">
+                                <option value="">All Makes</option>
+                                <option value="HPL">HPL</option>
+                                <option value="Genus">Genus</option>
+                                <option value="Secure">Secure</option>
+                                <option value="L&T">L&T</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Phase</label>
+                            <select id="filter-phase" class="form-input form-select">
+                                <option value="">All Phases</option>
+                                <option value="single">Single Phase</option>
+                                <option value="three">Three Phase</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Installation Status</label>
+                            <select id="filter-status" class="form-input form-select">
+                                <option value="">All Statuses</option>
+                                <option value="Installed">Installed</option>
+                                <option value="Decommissioned">Decommissioned</option>
+                                <option value="Damaged">Damaged</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="loadMeters(1)"><i data-lucide="search"></i> Apply Filters</button>
+                    </div>
+
+                    <!-- Geo Proximity Search -->
+                    <div class="panel-card" style="position: relative;">
+                        <div class="panel-title"><i data-lucide="map-pin"></i> Proximity Locator (Geo)</div>
+                        <div class="form-group">
+                            <label>Center Latitude</label>
+                            <input type="number" step="any" id="geo-lat" class="form-input" placeholder="e.g. 26.9389"/>
+                        </div>
+                        <div class="form-group">
+                            <label>Center Longitude</label>
+                            <input type="number" step="any" id="geo-lng" class="form-input" placeholder="e.g. 75.8309"/>
+                        </div>
+                        <div class="form-group">
+                            <label>Radius (Kilometers)</label>
+                            <input type="number" step="any" id="geo-radius" class="form-input" placeholder="e.g. 1.0" value="1.0"/>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn btn-secondary" onclick="useCurrentLocation()" style="flex: 1; padding: 0.6rem 0.2rem; font-size: 0.75rem;"><i data-lucide="locate"></i> Auto Coordinates</button>
+                            <button class="btn btn-primary" onclick="applyGeoSearch()" style="flex: 1;"><i data-lucide="map"></i> Find Nearby</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catalog Grid -->
+                <div class="table-container" style="position: relative;">
+                    <div id="meters-loading" class="loading-overlay" style="display: none;">
+                        <div class="spinner"></div>
+                    </div>
+                    <table id="meters-table">
+                        <thead>
+                            <tr>
+                                <th>Meter ID</th>
+                                <th>Serial No</th>
+                                <th>Make</th>
+                                <th>Phase</th>
+                                <th>Status</th>
+                                <th>DT Connection</th>
+                                <th>GPS Location</th>
+                            </tr>
+                        </thead>
+                        <tbody id="meters-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                    <div class="pagination">
+                        <span id="meters-pagination-info">Showing page 1 of 1</span>
+                        <div class="pagination-btns">
+                            <button id="meters-prev-btn" class="pagination-btn" onclick="changeMeterPage(-1)">Previous</button>
+                            <button id="meters-next-btn" class="pagination-btn" onclick="changeMeterPage(1)">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. GRID HIERARCHY TREE VIEW -->
+        <div id="tab-hierarchy" class="tab-content">
+            <div class="panel-card" style="max-width: 800px; margin: 0 auto;">
+                <div class="panel-title"><i data-lucide="git-merge"></i> Electricity Grid Topology Explorer</div>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">
+                    Reconstructed network hierarchy showing assets from regional grids down to consumer-end smart meters. Click arrows to expand nodes.
+                </p>
+                <div id="hierarchy-tree" class="tree-container">
+                    <div class="spinner-container"><div class="spinner"></div>Building Topology...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. TRANSFORMERS CATALOG TAB -->
+        <div id="tab-transformers" class="tab-content">
+            <div class="table-container" style="max-width: 1000px; margin: 0 auto;">
+                <table id="transformers-table">
+                    <thead>
+                        <tr>
+                            <th>Transformer Code</th>
+                            <th>Description</th>
+                            <th>Feeder Code</th>
+                            <th>Rating (kVA)</th>
+                            <th>Meters Connected</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transformers-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+                <div class="pagination">
+                    <span id="transformers-pagination-info">Page 1 of 1</span>
+                    <div class="pagination-btns">
+                        <button id="transformers-prev-btn" class="pagination-btn" onclick="changeTransformerPage(-1)">Previous</button>
+                        <button id="transformers-next-btn" class="pagination-btn" onclick="changeTransformerPage(1)">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- METER DETAIL MODAL -->
+    <div id="detail-modal" class="modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <h2 id="modal-meter-id">Meter Details</h2>
+                    <p id="modal-meter-sub" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">Asset Configuration</p>
+                </div>
+                <button class="modal-close" onclick="closeModal()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-sections">
+                    <div>
+                        <h3 style="font-size: 0.9rem; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.35rem; color: var(--accent-glow);">Nameplate Data</h3>
+                        <ul class="info-list">
+                            <li class="info-item"><span>Serial Number</span><span id="detail-serial">—</span></li>
+                            <li class="info-item"><span>Manufacturer</span><span id="detail-make">—</span></li>
+                            <li class="info-item"><span>Phase Class</span><span id="detail-phase">—</span></li>
+                            <li class="info-item"><span>Operational Status</span><span id="detail-status">—</span></li>
+                            <li class="info-item"><span>Installation Type</span><span id="detail-type">—</span></li>
+                            <li class="info-item"><span>Meter Build</span><span id="detail-build">—</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 0.9rem; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.35rem; color: var(--accent-glow);">Grid Path Hierarchy</h3>
+                        <ul class="info-list">
+                            <li class="info-item"><span>Distribution Zone</span><span id="detail-zone">—</span></li>
+                            <li class="info-item"><span>Circle</span><span id="detail-circle">—</span></li>
+                            <li class="info-item"><span>Division</span><span id="detail-division">—</span></li>
+                            <li class="info-item"><span>Sub-Station</span><span id="detail-substation">—</span></li>
+                            <li class="info-item"><span>Feeder Line</span><span id="detail-feeder">—</span></li>
+                            <li class="info-item"><span>Transformer (DT)</span><span id="detail-dt">—</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="chart-box">
+                    <h3 style="font-size: 0.9rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span><i data-lucide="line-chart" style="width: 1rem; height: 1rem; display: inline-block; vertical-align: middle; margin-right: 0.35rem; color: var(--color-success)"></i> Recent Energy Consumption (kWh / Voltage)</span>
+                        <span style="font-size: 0.7rem; color: var(--text-secondary); background: rgba(255,255,255,0.03); padding: 0.2rem 0.6rem; border-radius: 4px;">Proxy Caching Enabled (TTL 5m)</span>
+                    </h3>
+                    <div id="chart-loading" style="display: flex; align-items: center; justify-content: center; height: 250px; color: var(--text-secondary);">
+                        <div class="spinner" style="width: 25px; height: 25px; margin-right: 0.5rem; margin-bottom: 0;"></div>
+                        Loading consumption telemetry...
+                    </div>
+                    <canvas id="consumptionChart" style="display: none; height: 280px; width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Base configuration
+        const API_BASE = ""; // Relative to server root
+
+        // State Management
+        let state = {
+            activeTab: 'dashboard',
+            meters: {
+                page: 1,
+                pageSize: 20,
+                total: 0
+            },
+            transformers: {
+                page: 1,
+                pageSize: 20,
+                total: 0
+            },
+            system: {
+                connected: false,
+                lastSync: 0
+            }
+        };
+
+        // Chart instances
+        let makeChart = null;
+        let statusChart = null;
+        let consumptionChart = null;
+
+        // Initialize application
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            checkSystemHealth();
+            loadDashboardStats();
+            loadMeters(1);
+            loadTransformers(1);
+            loadHierarchy();
+            
+            // Poll health every 30 seconds
+            setInterval(checkSystemHealth, 30000);
+        });
+
+        // Switch Navigation Tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.getAttribute('onclick').includes(tabId));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const content = document.getElementById(`tab-${tabId}`);
+            if (content) content.classList.add('active');
+
+            state.activeTab = tabId;
+        }
+
+        // Health Checker
+        async function checkSystemHealth() {
+            const pill = document.getElementById('connection-status');
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/health`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                state.system.connected = data.legacy_portal_connected;
+                state.system.lastSync = data.last_sync_time;
+
+                if (state.system.connected) {
+                    pill.className = "status-pill";
+                    pill.innerHTML = `<span class="status-dot pulse"></span><span>Portal Online</span>`;
+                } else {
+                    pill.className = "status-pill error";
+                    pill.innerHTML = `<span class="status-dot"></span><span>Portal Offline</span>`;
+                }
+
+                if (data.last_sync_time) {
+                    const date = new Date(data.last_sync_time * 1000);
+                    document.getElementById('stat-sync-time').innerText = date.toLocaleTimeString() + ' (' + date.toLocaleDateString() + ')';
+                }
+            } catch (err) {
+                pill.className = "status-pill error";
+                pill.innerHTML = `<span class="status-dot"></span><span>API Server Down</span>`;
+            }
+        }
+
+        // Fetch Dashboard Stats & Build Charts
+        async function loadDashboardStats() {
+            try {
+                // Fetch all meters for statistics (we bypass pagination to calculate chart counts)
+                // Since this is locally indexed in SQLite, we fetch the first 1000 (which covers all 403)
+                const res = await fetch(`${API_BASE}/api/v1/meters?page_size=1000`);
+                if (!res.ok) return;
+                const result = await res.json();
+                
+                const meters = result.data;
+                const totalMeters = result.total;
+                
+                document.getElementById('stat-total-meters').innerText = totalMeters;
+                
+                // Count active
+                const activeMeters = meters.filter(m => m.installStatus === 'Installed').length;
+                document.getElementById('stat-active-meters').innerText = activeMeters;
+
+                // Load DT total count
+                const dtRes = await fetch(`${API_BASE}/api/v1/transformers?page_size=1`);
+                if (dtRes.ok) {
+                    const dtData = await dtRes.json();
+                    document.getElementById('stat-total-dts').innerText = dtData.total;
+                }
+
+                // Analyze Makes & Statuses
+                const makes = {};
+                const statuses = {};
+                
+                meters.forEach(m => {
+                    makes[m.make] = (makes[m.make] || 0) + 1;
+                    statuses[m.installStatus] = (statuses[m.installStatus] || 0) + 1;
+                });
+
+                buildMakesChart(makes);
+                buildStatusesChart(statuses);
+            } catch (err) {
+                console.error("Error loading stats:", err);
+            }
+        }
+
+        // Build Dashboard Charts
+        function buildMakesChart(data) {
+            const ctx = document.getElementById('chart-makes').getContext('2d');
+            if (makeChart) makeChart.destroy();
+            
+            makeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        data: Object.values(data),
+                        backgroundColor: ['#0284c7', '#10b981', '#f59e0b', '#06b6d4', '#6366f1'],
+                        borderColor: '#101626',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } } }
+                    }
+                }
+            });
+        }
+
+        function buildStatusesChart(data) {
+            const ctx = document.getElementById('chart-statuses').getContext('2d');
+            if (statusChart) statusChart.destroy();
+
+            statusChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Meters',
+                        data: Object.values(data),
+                        backgroundColor: ['#10b981', '#ef4444', '#f59e0b', '#6366f1'],
+                        borderWidth: 0,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        // Load Meter Catalog Table
+        async function loadMeters(page = 1) {
+            state.meters.page = page;
+            const loader = document.getElementById('meters-loading');
+            loader.style.display = 'flex';
+
+            // Gather filters
+            const q = document.getElementById('filter-q').value;
+            const make = document.getElementById('filter-make').value;
+            const phase = document.getElementById('filter-phase').value;
+            const status = document.getElementById('filter-status').value;
+
+            // Geo filter parameters
+            const nearLat = document.getElementById('geo-lat').value;
+            const nearLng = document.getElementById('geo-lng').value;
+            const radius = document.getElementById('geo-radius').value;
+
+            let url = `${API_BASE}/api/v1/meters?page=${page}&page_size=${state.meters.pageSize}`;
+            if (q) url += `&q=${encodeURIComponent(q)}`;
+            if (make) url += `&make=${encodeURIComponent(make)}`;
+            if (phase) url += `&phase=${encodeURIComponent(phase)}`;
+            if (status) url += `&status=${encodeURIComponent(status)}`;
+
+            // Check if geo search parameters are valid
+            if (nearLat && nearLng && radius) {
+                url += `&near_lat=${nearLat}&near_lng=${nearLng}&radius_km=${radius}`;
+            }
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                state.meters.total = data.total;
+                renderMetersTable(data.data);
+                
+                // Update pagination controls
+                const totalPages = Math.max(1, Math.ceil(data.total / state.meters.pageSize));
+                document.getElementById('meters-pagination-info').innerText = `Showing page ${page} of ${totalPages} (Total ${data.total})`;
+                document.getElementById('meters-prev-btn').disabled = page <= 1;
+                document.getElementById('meters-next-btn').disabled = page >= totalPages;
+
+            } catch (err) {
+                console.error("Failed to load meters catalog:", err);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function changeMeterPage(offset) {
+            loadMeters(state.meters.page + offset);
+        }
+
+        function applyGeoSearch() {
+            // Force reload at page 1 when applying filters
+            loadMeters(1);
+        }
+
+        // Render Meter Catalog Table
+        function renderMetersTable(meters) {
+            const tbody = document.getElementById('meters-table-body');
+            tbody.innerHTML = '';
+
+            if (meters.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 3rem;">No meters found matching current criteria.</td></tr>`;
+                return;
+            }
+
+            meters.forEach(m => {
+                const statusClass = m.installStatus === 'Installed' ? 'badge-installed' : (m.installStatus === 'Decommissioned' ? 'badge-decommissioned' : 'badge-default');
+                const gpsStr = (m.lat && m.lng) ? `${parseFloat(m.lat).toFixed(4)}, ${parseFloat(m.lng).toFixed(4)}` : 'No GPS';
+                const distStr = m.distance !== undefined ? `<br><small style="color:var(--color-info)">${m.distance.toFixed(2)} km away</small>` : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><a href="#" class="meter-link" onclick="openMeterDetails('${m.meterId}')"><i data-lucide="info" style="width:0.8rem; height:0.8rem;"></i> ${m.meterId}</a></td>
+                    <td style="font-weight: 500;">${m.serialNo}</td>
+                    <td>${m.make}</td>
+                    <td style="text-transform: capitalize;">${m.phaseType}</td>
+                    <td><span class="badge ${statusClass}">${m.installStatus}</span></td>
+                    <td><span style="font-family: monospace; background: rgba(255,255,255,0.03); padding: 0.2rem 0.4rem; border-radius: 4px;">${m.dtCode || 'N/A'}</span></td>
+                    <td><span style="font-size: 0.75rem; color: var(--text-secondary);">${gpsStr}</span>${distStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // Retrieve client geo-coordinates
+        function useCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        document.getElementById('geo-lat').value = position.coords.latitude;
+                        document.getElementById('geo-lng').value = position.coords.longitude;
+                        alert("Retrieved your current coordinates successfully!");
+                    },
+                    (err) => {
+                        // Portal operates near Jaipur coordinates, let's inject its center as fallback
+                        alert("Geolocation request denied. Setting default Jaipur district coordinates.");
+                        document.getElementById('geo-lat').value = "26.9389";
+                        document.getElementById('geo-lng').value = "75.8309";
+                    }
+                );
+            } else {
+                alert("Browser does not support geolocation.");
+            }
+        }
+
+        // Load Grid Hierarchy Tree View
+        async function loadHierarchy() {
+            const container = document.getElementById('hierarchy-tree');
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/network/hierarchy`);
+                if (!res.ok) throw new Error();
+                const treeData = await res.json();
+                
+                container.innerHTML = '';
+                const treeRoot = document.createElement('ul');
+                treeRoot.className = 'tree-root';
+                container.appendChild(treeRoot);
+
+                treeData.forEach(zone => {
+                    const node = createTreeNode(zone.name, 'globe', 'Zone');
+                    treeRoot.appendChild(node);
+                    
+                    const zoneList = node.querySelector('.tree-children');
+                    
+                    (zone.circles || []).forEach(circle => {
+                        const circleNode = createTreeNode(circle.name, 'circle', 'Circle');
+                        zoneList.appendChild(circleNode);
+                        const circleList = circleNode.querySelector('.tree-children');
+                        
+                        (circle.divisions || []).forEach(div => {
+                            const divNode = createTreeNode(div.name, 'layers', 'Division');
+                            circleList.appendChild(divNode);
+                            const divList = divNode.querySelector('.tree-children');
+                            
+                            (div.subdivisions || []).forEach(subdiv => {
+                                const subdivNode = createTreeNode(subdiv.name, 'layout-grid', 'Subdivision');
+                                divList.appendChild(subdivNode);
+                                const subdivList = subdivNode.querySelector('.tree-children');
+                                
+                                (subdiv.substations || []).forEach(substation => {
+                                    const ssNode = createTreeNode(substation.name, 'home', 'Substation');
+                                    subdivList.appendChild(ssNode);
+                                    const ssList = ssNode.querySelector('.tree-children');
+                                    
+                                    (substation.feeders || []).forEach(feeder => {
+                                        const feederNode = createTreeNode(`${feeder.name} (${feeder.code})`, 'git-commit', 'Feeder');
+                                        ssList.appendChild(feederNode);
+                                        const feederList = feederNode.querySelector('.tree-children');
+                                        
+                                        (feeder.transformers || []).forEach(dt => {
+                                            const dtNode = createTreeNode(`${dt.name} [DT: ${dt.code}] (${dt.capacityKva || 'N/A'} kVA)`, 'cable', 'Transformer');
+                                            feederList.appendChild(dtNode);
+                                            const dtListContainer = dtNode.querySelector('.tree-children');
+                                            
+                                            (dt.meters || []).forEach(meter => {
+                                                const meterNode = document.createElement('li');
+                                                meterNode.className = 'tree-node';
+                                                meterNode.innerHTML = `
+                                                    <span class="tree-label tree-meter" onclick="openMeterDetails('${meter.meterId}')">
+                                                        <i data-lucide="gauge" style="width:0.8rem; height:0.8rem;"></i> ${meter.meterId} <small>(${meter.serialNo})</small>
+                                                    </span>
+                                                `;
+                                                dtListContainer.appendChild(meterNode);
+                                            });
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+                lucide.createIcons();
+            } catch (err) {
+                container.innerHTML = `<div style="color: var(--color-danger); text-align: center; padding: 2rem;">Failed to load grid topology. Check API server.</div>`;
+            }
+        }
+
+        // Helper to construct tree node HTML elements
+        function createTreeNode(name, icon, type) {
+            const li = document.createElement('li');
+            li.className = 'tree-node';
+            li.innerHTML = `
+                <div class="tree-label" onclick="toggleTreeNode(this)">
+                    <i data-lucide="chevron-right" class="chevron" style="width:0.8rem; height:0.8rem;"></i>
+                    <i data-lucide="${icon}" style="width:0.9rem; height:0.9rem;"></i>
+                    <span><strong>${type}:</strong> ${name}</span>
+                </div>
+                <ul class="tree-children"></ul>
+            `;
+            return li;
+        }
+
+        function toggleTreeNode(element) {
+            const parent = element.parentElement;
+            parent.classList.toggle('expanded');
+        }
+
+        // Load Transformer Catalog Table
+        async function loadTransformers(page = 1) {
+            state.transformers.page = page;
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/transformers?page=${page}&page_size=${state.transformers.pageSize}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                state.transformers.total = data.total;
+                
+                const tbody = document.getElementById('transformers-table-body');
+                tbody.innerHTML = '';
+
+                // Fetch DT meter count mappings concurrently by query
+                for (const dt of data.data) {
+                    const countRes = await fetch(`${API_BASE}/api/v1/transformers/${dt.code}`);
+                    let meterCount = 0;
+                    if (countRes.ok) {
+                        const countData = await countRes.json();
+                        meterCount = countData.meters.length;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; font-weight:600; color: var(--color-info);">${dt.code}</td>
+                        <td>${dt.name}</td>
+                        <td style="font-family: monospace;">${dt.feederCode}</td>
+                        <td style="font-weight: 700;">${dt.capacityKva} kVA</td>
+                        <td><span style="background:rgba(2, 132, 199, 0.15); color: #38bdf8; font-weight:600; padding: 0.25rem 0.6rem; border-radius: 4px;">${meterCount} meters</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+
+                const totalPages = Math.max(1, Math.ceil(data.total / state.transformers.pageSize));
+                document.getElementById('transformers-pagination-info').innerText = `Page ${page} of ${totalPages} (Total ${data.total})`;
+                document.getElementById('transformers-prev-btn').disabled = page <= 1;
+                document.getElementById('transformers-next-btn').disabled = page >= totalPages;
+
+            } catch (err) {
+                console.error("Failed to load transformers:", err);
+            }
+        }
+
+        function changeTransformerPage(offset) {
+            loadTransformers(state.transformers.page + offset);
+        }
+
+        // Trigger manual synchronization of cache
+        async function triggerManualSync() {
+            if (!confirm("Are you sure you want to trigger a metadata rebuild? This will scan the legacy portal for all meters.")) return;
+            
+            const btn = document.querySelector('.btn-sync');
+            btn.innerHTML = `<i data-lucide="refresh-cw" class="spin" style="width:0.8rem; height:0.8rem; display:inline-block; animation: spin 1s linear infinite;"></i> Rebuilding...`;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/sync`, { method: 'POST' });
+                if (res.ok) {
+                    alert("Rebuild sync task successfully dispatched! Cache will refresh in background.");
+                    // Check health after 3s to pull new sync status
+                    setTimeout(() => {
+                        checkSystemHealth();
+                        loadDashboardStats();
+                    }, 3000);
+                } else {
+                    alert("Sync dispatch failed.");
+                }
+            } catch (err) {
+                alert("API communication failure.");
+            } finally {
+                btn.innerHTML = `<i data-lucide="refresh-cw" style="width:0.8rem; height:0.8rem;"></i> Sync Catalog`;
+                lucide.createIcons();
+            }
+        }
+
+        // Modal Details Explorer and Telemetry Charting
+        async function openMeterDetails(meterId) {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('active');
+            
+            document.getElementById('modal-meter-id').innerText = `Meter ${meterId}`;
+            
+            // Set loader state on chart
+            document.getElementById('chart-loading').style.display = 'flex';
+            document.getElementById('consumptionChart').style.display = 'none';
+
+            try {
+                // Fetch catalog detail
+                const detailRes = await fetch(`${API_BASE}/api/v1/meters/${meterId}`);
+                if (!detailRes.ok) throw new Error();
+                const m = await detailRes.json();
+
+                // Set HTML details
+                document.getElementById('detail-serial').innerText = m.serialNo;
+                document.getElementById('detail-make').innerText = m.make;
+                document.getElementById('detail-phase').innerText = m.phaseType;
+                document.getElementById('detail-status').innerText = m.installStatus;
+                document.getElementById('detail-type').innerText = m.installType || 'N/A';
+                document.getElementById('detail-build').innerText = m.build || 'N/A';
+
+                document.getElementById('detail-zone').innerText = m.zoneName || 'N/A';
+                document.getElementById('detail-circle').innerText = m.circleName || 'N/A';
+                document.getElementById('detail-division').innerText = m.divisionName || 'N/A';
+                document.getElementById('detail-substation').innerText = m.substationName || 'N/A';
+                document.getElementById('detail-feeder').innerText = m.feederName || 'N/A';
+                document.getElementById('detail-dt').innerText = m.dtName || 'N/A';
+
+                // Fetch telemetry readings
+                const readingsRes = await fetch(`${API_BASE}/api/v1/meters/${meterId}/readings`);
+                if (!readingsRes.ok) throw new Error();
+                const readings = await readingsRes.json();
+
+                document.getElementById('chart-loading').style.display = 'none';
+                document.getElementById('consumptionChart').style.display = 'block';
+
+                buildConsumptionChart(readings);
+
+            } catch (err) {
+                document.getElementById('chart-loading').innerHTML = `<span style="color:var(--color-danger)">Telemetry timeout or connection error.</span>`;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.remove('active');
+        }
+
+        // Render Telemetry line chart using Chart.js
+        function buildConsumptionChart(readings) {
+            const ctx = document.getElementById('consumptionChart').getContext('2d');
+            if (consumptionChart) consumptionChart.destroy();
+
+            // SvelteKit returns in chronological or reverse chronological. Let's reverse to show oldest first in chart.
+            const sortedReadings = [...readings].reverse();
+            
+            const labels = sortedReadings.map(r => r.timestamp.split(' ')[0] + ' ' + r.timestamp.split(' ')[1]);
+            const kwhData = sortedReadings.map(r => r.kwh);
+            const voltData = sortedReadings.map(r => r.voltR);
+
+            consumptionChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Active Energy (kWh)',
+                            data: kwhData,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            fill: true,
+                            yAxisID: 'y',
+                            tension: 0.3,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'R-Phase Voltage (V)',
+                            data: voltData,
+                            borderColor: '#f59e0b',
+                            borderDash: [5, 5],
+                            fill: false,
+                            yAxisID: 'y1',
+                            tension: 0.1,
+                            borderWidth: 1.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Energy (kWh)', color: '#94a3b8' },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'Voltage (V)', color: '#94a3b8' },
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', maxTicksLimit: 8 }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
